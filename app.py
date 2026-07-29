@@ -1,71 +1,54 @@
-from flask import Flask, render_template, request, redirect, session, url_for
-import sqlite3
-from werkzeug.security import generate_password_hash, check_password_hash
+from flask import Flask, render_template, request, redirect, session
+import mysql.connector # TROCOU AQUI
 
 app = Flask(__name__)
-app.secret_key = "minha_chave_super_secreta_123" # troca por qualquer coisa
+app.secret_key = 'chave_secreta_123'
 
-# Criar banco de dados
-def init_db():
-    conn = sqlite3.connect('usuarios.db')
-    c = conn.cursor()
-    c.execute('''CREATE TABLE IF NOT EXISTS usuarios
-                 (id INTEGER PRIMARY KEY AUTOINCREMENT,
-                  nome TEXT NOT NULL,
-                  email TEXT UNIQUE NOT NULL,
-                  senha TEXT NOT NULL)''')
-    conn.commit()
-    conn.close()
+# Config do MySQL - NOVA FORMA
+db = mysql.connector.connect(
+    host='localhost',
+    user='root',
+    password='24040205Jl.', # TROCA AQUI
+    database='gerenciador'
+)
 
-@app.route('/')
-def home():
-    if 'usuario_id' in session:
-        return render_template('painel.html', nome=session['nome'])
-    return redirect(url_for('login'))
-
-@app.route('/cadastro', methods=['GET', 'POST'])
-def cadastro():
-    if request.method == 'POST':
-        nome = request.form['nome']
-        email = request.form['email']
-        senha = generate_password_hash(request.form['senha'])
-
-        try:
-            conn = sqlite3.connect('usuarios.db')
-            c = conn.cursor()
-            c.execute("INSERT INTO usuarios (nome, email, senha) VALUES (?,?,?)", (nome, email, senha))
-            conn.commit()
-            conn.close()
-            return redirect(url_for('login'))
-        except:
-            return "Email já cadastrado!"
-    return render_template('cadastro.html')
-
+# ROTA LOGIN
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        email = request.form['email']
-        senha = request.form['senha']
+        session['usuario_id'] = 1
+        session['usuario'] = 'teste'
+        return redirect('/tarefas')
+    return '<form method=POST><button>Entrar</button></form>'
 
-        conn = sqlite3.connect('usuarios.db')
-        c = conn.cursor()
-        c.execute("SELECT * FROM usuarios WHERE email =?", (email,))
-        usuario = c.fetchone()
-        conn.close()
+# ROTA TAREFAS - CRUD
+@app.route('/tarefas', methods=['GET', 'POST'])
+def tarefas():
+    if 'usuario' not in session:
+        return redirect('/login')
 
-        if usuario and check_password_hash(usuario[3], senha):
-            session['usuario_id'] = usuario[0]
-            session['nome'] = usuario[1]
-            return redirect(url_for('home'))
-        else:
-            return "Email ou senha inválidos"
-    return render_template('login.html')
+    cur = db.cursor() # TROCOU AQUI
 
-@app.route('/sair')
-def sair():
-    session.clear()
-    return redirect(url_for('login'))
+    # CREATE
+    if request.method == 'POST':
+        titulo = request.form['titulo']
+        cur.execute("INSERT INTO tarefas(usuario_id, titulo) VALUES(%s, %s)", (session['usuario_id'], titulo))
+        db.commit() # TROCOU AQUI
+
+    # READ
+    cur.execute("SELECT * FROM tarefas WHERE usuario_id = %s", (session['usuario_id'],))
+    tarefas = cur.fetchall()
+    cur.close()
+    return render_template('tarefas.html', tarefas=tarefas)
+
+# DELETE
+@app.route('/deletar/<int:id>')
+def deletar(id):
+    cur = db.cursor() # TROCOU AQUI
+    cur.execute("DELETE FROM tarefas WHERE id = %s", (id,))
+    db.commit() # TROCOU AQUI
+    cur.close()
+    return redirect('/tarefas')
 
 if __name__ == '__main__':
-    init_db()
     app.run(debug=True)

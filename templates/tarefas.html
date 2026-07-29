@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<body>
+<h1>Minhas Tarefas</h1>
+
+<form method="POST">
+    <input type="text" name="titulo" placeholder="Nova tarefa" required>
+    <button>Adicionar</button>
+</form>
+
+<ul>
+{% for tarefa in tarefas %}
+    <li>
+        {{ tarefa[2] }}
+        <a href="/deletar/{{ tarefa[0] }}">Deletar</a>
+    </li>
+{% endfor %}
+</ul>
+
+</body>
+</html>
