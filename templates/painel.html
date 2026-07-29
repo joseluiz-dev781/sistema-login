@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Painel</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h2>Bem-vindo, {{ nome }}!</h2>
+        <p>Você está logado no sistema.</p>
+        <a href="/sair" class="btn-sair">Sair</a>
+    </div>
+</body>
+</html>
